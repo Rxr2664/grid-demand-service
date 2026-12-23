@@ -45,9 +45,14 @@ A token can also be limited to some regions: `token VIEWER AEP,DOM`.
 
 ## Tests
 
+With `JWT_SECRET` and `DATABASE_PASSWORD` set as above:
+
 ```bash
-./gradlew test
+docker compose exec db createdb -U grid grid_test
+TEST_DATABASE_URL=jdbc:postgresql://localhost:5432/grid_test ./gradlew test
 ```
+
+There are 16 unit tests and 15 integration tests. The integration tests run the real HTTP server against a real PostgreSQL database, and are skipped when `TEST_DATABASE_URL` is not set.
 
 ## Data source
 

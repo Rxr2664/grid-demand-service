@@ -3,9 +3,18 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: grid, POSTGRES_PASSWORD: grid, POSTGRES_DB: grid_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U grid" --health-interval 2s --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
       - run: sh ./gradlew test
+        env:
+          TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/grid_test
+          DATABASE_PASSWORD: grid

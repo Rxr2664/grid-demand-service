@@ -20,5 +20,7 @@ kotlin { jvmToolchain(21) }
 application { mainClass = "griddemand.MainKt" }
 tasks.test {
     useJUnitPlatform()
+    // The integration tests use a database Gradle cannot see, so never reuse old results.
+    outputs.upToDateWhen { false }
     testLogging { events("passed", "skipped", "failed") }
 }
