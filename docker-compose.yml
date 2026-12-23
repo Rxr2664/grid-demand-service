@@ -1,0 +1,9 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: grid, POSTGRES_PASSWORD: grid, POSTGRES_DB: grid }
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grid"]
+      interval: 2s
+      retries: 20
