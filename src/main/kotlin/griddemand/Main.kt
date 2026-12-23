@@ -1,15 +1,18 @@
 package griddemand
 
 import java.io.File
+import java.time.Duration
 import kotlin.system.exitProcess
 import kotlin.system.measureTimeMillis
 
 private const val USAGE = """usage:
-  ingest <dir>                           load every <REGION>_hourly.csv in a directory"""
+  ingest <dir>                           load every <REGION>_hourly.csv in a directory
+  token <VIEWER|OPERATOR> [REGION,...]   print a one-hour token for local testing"""
 
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
         "ingest" -> ingest(File(args.getOrNull(1) ?: usage()))
+        "token" -> token(args)
         else -> usage()
     }
 }
@@ -28,6 +31,11 @@ private fun ingest(dir: File) = database().use { db ->
         }
     }
     println("%d rows from %d files in %.1f s (%,.0f rows/s)".format(rows, files.size, ms / 1000.0, rows * 1000.0 / ms))
+}
+
+private fun token(args: Array<String>) {
+    val role = Role.entries.firstOrNull { it.name == args.getOrNull(1) } ?: usage()
+    println(Tokens(env("JWT_SECRET")).issue(Principal("local-dev", role, args.getOrNull(2)?.split(',')?.toSet()), Duration.ofHours(1)))
 }
 
 private fun database() = Database.connect(

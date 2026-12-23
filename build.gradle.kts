@@ -8,6 +8,7 @@ repositories { mavenCentral() }
 dependencies {
     implementation("org.postgresql:postgresql:42.7.2")
     implementation("com.zaxxer:HikariCP:2.7.9")
+    implementation("org.bitbucket.b_c:jose4j:0.7.12")
     runtimeOnly("org.slf4j:slf4j-simple:1.7.32")
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
