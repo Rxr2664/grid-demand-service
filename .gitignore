@@ -1,0 +1,7 @@
+.gradle/
+.kotlin/
+build/
+out/
+data/
+.env
+env.yaml
