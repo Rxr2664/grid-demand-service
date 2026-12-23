@@ -28,6 +28,8 @@ curl -H "Authorization: Bearer $TOKEN" "localhost:8080/v1/demand/PJME/peaks?top=
 {"region":"PJME","peaks":[{"hourStart":"2006-08-02T20:00:00Z","mw":62009.0},{"hourStart":"2006-08-02T19:00:00Z","mw":61909.0},{"hourStart":"2006-08-03T20:00:00Z","mw":61796.0}]}
 ```
 
+To run the service in Docker too, use `docker compose up -d --build` instead of `serve`.
+
 ## API
 
 | Endpoint | Role | Returns |

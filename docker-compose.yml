@@ -7,3 +7,12 @@ services:
       test: ["CMD-SHELL", "pg_isready -U grid"]
       interval: 2s
       retries: 20
+  api:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/grid
+      DATABASE_USER: grid
+      DATABASE_PASSWORD: grid
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET first, see README}
+    ports: ["8080:8080"]

@@ -18,3 +18,20 @@ jobs:
         env:
           TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/grid_test
           DATABASE_PASSWORD: grid
+
+  stack:
+    runs-on: ubuntu-latest
+    env: { JWT_SECRET: only-for-ci-only-for-ci-only-for-ci }
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build
+      - name: Load one row through the API and read it back
+        run: |
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors localhost:8080/health
+          token=$(docker compose exec -T api /app/bin/grid-demand-service token OPERATOR)
+          printf 'Datetime,AEP_MW\n2014-01-15 13:00:00,15000.0\n' |
+            curl -fsS -H "Authorization: Bearer $token" --data-binary @- localhost:8080/v1/ingest/AEP
+          curl -fsS -H "Authorization: Bearer $token" 'localhost:8080/v1/demand/AEP/peaks?top=1' |
+            grep '"mw":15000.0'
+      - if: failure()
+        run: docker compose logs
