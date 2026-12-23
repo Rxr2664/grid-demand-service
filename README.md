@@ -1,13 +1,24 @@
 # Grid Demand Service
 
-A Kotlin backend for hourly electricity demand on the PJM grid. It will load the published CSV files into PostgreSQL and serve them through a REST API.
+A Kotlin backend that loads hourly electricity demand for the PJM grid into PostgreSQL. A REST API to serve it comes next.
 
-## Build
+The dataset is 1,090,167 hourly readings in 12 PJM load files, from 1998 to 2018.
 
-You need Java 21. This compiles the code and runs the tests:
+## Run it
+
+You need Java 21 and Docker. On Windows, run these in Git Bash.
 
 ```bash
-./gradlew build
+export DATABASE_PASSWORD=grid
+docker compose up -d db
+scripts/fetch-data.sh                      # downloads the CSV files into ./data
+./gradlew run --args="ingest data"         # loads them
+```
+
+## Tests
+
+```bash
+./gradlew test
 ```
 
 ## Data source

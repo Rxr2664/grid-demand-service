@@ -1,0 +1,41 @@
+package griddemand
+
+import java.io.File
+import kotlin.system.exitProcess
+import kotlin.system.measureTimeMillis
+
+private const val USAGE = """usage:
+  ingest <dir>                           load every <REGION>_hourly.csv in a directory"""
+
+fun main(args: Array<String>) {
+    when (args.firstOrNull()) {
+        "ingest" -> ingest(File(args.getOrNull(1) ?: usage()))
+        else -> usage()
+    }
+}
+
+private fun ingest(dir: File) = database().use { db ->
+    val files = dir.listFiles { f -> f.name.endsWith("_hourly.csv") }.orEmpty().sortedBy { it.name }
+    if (files.isEmpty()) error("no *_hourly.csv files in $dir")
+    val ingestor = Ingestor(db)
+    var rows = 0
+    val ms = measureTimeMillis {
+        for (file in files) {
+            val region = file.name.removeSuffix("_hourly.csv").uppercase()
+            val r = file.bufferedReader().use { ingestor.ingest(region, it, actor = "cli") }
+            rows += r.rowsRead
+            println("%-9s read=%d inserted=%d updated=%d unchanged=%d rejected=%s".format(region, r.rowsRead, r.inserted, r.updated, r.unchanged, r.rejected))
+        }
+    }
+    println("%d rows from %d files in %.1f s (%,.0f rows/s)".format(rows, files.size, ms / 1000.0, rows * 1000.0 / ms))
+}
+
+private fun database() = Database.connect(
+    env("DATABASE_URL", "jdbc:postgresql://localhost:5432/grid"), env("DATABASE_USER", "grid"), env("DATABASE_PASSWORD"),
+    env("DATABASE_POOL", "10").toInt(),
+).also(Database::migrate)
+
+private fun env(name: String, default: String? = null): String =
+    System.getenv(name) ?: default ?: run { System.err.println("$name is not set"); exitProcess(2) }
+
+private fun usage(): Nothing { System.err.println(USAGE); exitProcess(2) }

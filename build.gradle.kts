@@ -1,5 +1,6 @@
 plugins {
     kotlin("jvm") version "2.0.21"
+    application
 }
 
 repositories { mavenCentral() }
@@ -13,6 +14,7 @@ dependencies {
 }
 
 kotlin { jvmToolchain(21) }
+application { mainClass = "griddemand.MainKt" }
 tasks.test {
     useJUnitPlatform()
     testLogging { events("passed", "skipped", "failed") }
