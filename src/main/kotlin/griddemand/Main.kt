@@ -6,15 +6,27 @@ import kotlin.system.exitProcess
 import kotlin.system.measureTimeMillis
 
 private const val USAGE = """usage:
+  serve                                  start the API on PORT (default 8080)
   ingest <dir>                           load every <REGION>_hourly.csv in a directory
   token <VIEWER|OPERATOR> [REGION,...]   print a one-hour token for local testing"""
 
 fun main(args: Array<String>) {
+    // Without this the JDK server can hold small keep-alive responses for about 40 ms (Nagle + delayed ACK).
+    System.setProperty("sun.net.httpserver.nodelay", "true")
     when (args.firstOrNull()) {
+        "serve" -> serve()
         "ingest" -> ingest(File(args.getOrNull(1) ?: usage()))
         "token" -> token(args)
         else -> usage()
     }
+}
+
+private fun serve() {
+    val db = database()
+    val port = env("PORT", "8080").toInt()
+    val server = Api(DemandRepository(db), Ingestor(db), Tokens(env("JWT_SECRET"))).start(port)
+    Runtime.getRuntime().addShutdownHook(Thread { server.stop(5); db.close() })
+    println("listening on $port")
 }
 
 private fun ingest(dir: File) = database().use { db ->

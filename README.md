@@ -1,6 +1,6 @@
 # Grid Demand Service
 
-A Kotlin backend that loads hourly electricity demand for the PJM grid into PostgreSQL. A REST API to serve it comes next.
+A Kotlin backend that loads hourly electricity demand for the PJM grid into PostgreSQL and serves it through a REST API with role-based and region-based access.
 
 The dataset is 1,090,167 hourly readings in 12 PJM load files, from 1998 to 2018.
 
@@ -9,11 +9,39 @@ The dataset is 1,090,167 hourly readings in 12 PJM load files, from 1998 to 2018
 You need Java 21 and Docker. On Windows, run these in Git Bash.
 
 ```bash
+export JWT_SECRET=$(openssl rand -hex 32)
 export DATABASE_PASSWORD=grid
 docker compose up -d db
 scripts/fetch-data.sh                      # downloads the CSV files into ./data
 ./gradlew run --args="ingest data"         # loads them
+./gradlew run --args="serve"               # http://localhost:8080
 ```
+
+In a second terminal, with the same `JWT_SECRET`:
+
+```bash
+TOKEN=$(./gradlew -q run --args="token VIEWER")
+curl -H "Authorization: Bearer $TOKEN" "localhost:8080/v1/demand/PJME/peaks?top=3"
+```
+
+```json
+{"region":"PJME","peaks":[{"hourStart":"2006-08-02T20:00:00Z","mw":62009.0},{"hourStart":"2006-08-02T19:00:00Z","mw":61909.0},{"hourStart":"2006-08-03T20:00:00Z","mw":61796.0}]}
+```
+
+## API
+
+| Endpoint | Role | Returns |
+|---|---|---|
+| `GET /health` | none | Whether the service can reach its database |
+| `GET /metrics` | operator | Request counts and latency histograms, Prometheus format |
+| `GET /v1/regions` | viewer | Regions the token can see |
+| `GET /v1/demand/{region}?from&to&limit` | viewer | Hourly readings, paged through `next` |
+| `GET /v1/demand/{region}/daily?from&to` | viewer | Daily minimum, average and peak |
+| `GET /v1/demand/{region}/peaks?top` | viewer | Highest hours on record |
+| `GET /v1/demand/{region}/quality` | viewer | Missing hours, listed as gaps |
+| `POST /v1/ingest/{region}` | operator | Loads a CSV file and reports what changed |
+
+A token can also be limited to some regions: `token VIEWER AEP,DOM`.
 
 ## Tests
 
