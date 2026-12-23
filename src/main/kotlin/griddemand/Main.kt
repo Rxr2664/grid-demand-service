@@ -8,7 +8,8 @@ import kotlin.system.measureTimeMillis
 private const val USAGE = """usage:
   serve                                  start the API on PORT (default 8080)
   ingest <dir>                           load every <REGION>_hourly.csv in a directory
-  token <VIEWER|OPERATOR> [REGION,...]   print a one-hour token for local testing"""
+  token <VIEWER|OPERATOR> [REGION,...]   print a one-hour token for local testing
+  bench                                  measure query latency against the loaded data"""
 
 fun main(args: Array<String>) {
     // Without this the JDK server can hold small keep-alive responses for about 40 ms (Nagle + delayed ACK).
@@ -17,6 +18,7 @@ fun main(args: Array<String>) {
         "serve" -> serve()
         "ingest" -> ingest(File(args.getOrNull(1) ?: usage()))
         "token" -> token(args)
+        "bench" -> database().use { Benchmark(it, Tokens(env("JWT_SECRET"))).run() }
         else -> usage()
     }
 }
