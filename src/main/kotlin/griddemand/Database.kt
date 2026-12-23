@@ -16,7 +16,7 @@ object Database {
             poolName = "grid"
         })
 
-    /** Creates any missing tables. Safe to run on every start. */
+    /** Creates any missing tables and indexes. Safe to run on every start. */
     fun migrate(db: DataSource) {
         val sql = checkNotNull(javaClass.getResource("/db/schema.sql")) { "schema.sql missing" }.readText()
         db.connection.use { c -> c.createStatement().use { it.execute(sql) } }

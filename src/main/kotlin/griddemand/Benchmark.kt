@@ -31,6 +31,7 @@ class Benchmark(db: DataSource, tokens: Tokens) {
             println("HTTP, 8 concurrent clients")
             http("one week, hourly", 20_000) { day().let { "/v1/demand/${regions.random(random)}?from=${it}T00:00:00Z&to=${it.plusDays(7)}T00:00:00Z" } }
             http("one year, daily", 5_000) { day().let { "/v1/demand/${regions.random(random)}/daily?from=$it&to=${it.plusYears(1)}" } }
+            http("top 3 peaks", 5_000) { "/v1/demand/${regions.random(random)}/peaks?top=3" }
 
             println("One year of daily totals, database call only, 1 client")
             val work = List(500) { regions.random(random) to day() }

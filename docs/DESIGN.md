@@ -26,7 +26,13 @@ Loading the same file again changes nothing. If any step fails, nothing is kept.
 
 ## The daily rollup
 
-On the laptop described in the README, a year of daily totals takes 7.54 to 9.79 ms to compute from hourly rows and 0.79 to 2.05 ms to read from the rollup (median query, range over six runs). The cost is extra work on each load and a second table that has to stay correct, so a test compares the rollup with the hourly rows. Days follow Eastern time, which gives 23 hours in one spring day and 25 in one autumn day.
+On the laptop described in the README, a year of daily totals takes 7.55 to 7.94 ms to compute from hourly rows and 0.67 to 1.49 ms to read from the rollup (median query, range over three runs). The cost is extra work on each load and a second table that has to stay correct, so a test compares the rollup with the hourly rows. Days follow Eastern time, which gives 23 hours in one spring day and 25 in one autumn day.
+
+## The index for peaks
+
+`peaks` returns the highest hours of a region, and the earlier hour comes first when two are equal. The index on `(region, mw DESC, hour_start)` is in exactly that order, so PostgreSQL reads only the rows it returns. Without it, each request read and sorted all of a region's rows, up to 145,366 of them.
+
+With 8 clients, the median request for the top 3 takes 5.96 to 6.98 ms with the index and 72.60 to 78.88 ms without it. The cost is 56 MB of disk and slower loads: loading all the files into an empty database takes 23.4 to 25.1 s instead of 19.5 to 20.9 s (ranges over three runs).
 
 ## Access control
 
@@ -37,8 +43,7 @@ HS256 uses one shared secret. With several services, asymmetric keys from an ide
 ## Known limits
 
 - An upload is held in memory and capped at 16 MB.
-- `peaks` sorts all of a region's rows. An index on `(region, mw DESC)` would fix that at the cost of slower loads.
 - One bad reading of 0 MW (region FE) is rejected. Implausible but positive values are kept, because the service has no rule for them yet.
 - When the database is down, `/health` waits out the 5-second connection timeout and then returns a plain 500.
-- The schema is created at startup. A migration tool such as Flyway would be needed once it starts to change.
+- The schema is created at startup. `CREATE INDEX IF NOT EXISTS` takes a lock even when the index is already there, so a starting service waits for any load in progress. A migration tool such as Flyway would avoid that, and would be needed anyway once the schema changes.
 - Metrics are held in memory and reset on restart.

@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS demand_hourly (
     PRIMARY KEY (region, hour_start)
 );
 
+-- Same order as the peaks query, so the highest hours are the first entries for each region.
+CREATE INDEX IF NOT EXISTS demand_hourly_peaks_idx ON demand_hourly (region, mw DESC, hour_start);
+
 -- Rollup by local (US Eastern) calendar day, rebuilt by ingestion for the days it touches.
 CREATE TABLE IF NOT EXISTS demand_daily (
     region  text             NOT NULL REFERENCES region (code),
